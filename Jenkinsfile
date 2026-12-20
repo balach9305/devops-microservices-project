@@ -226,13 +226,95 @@ pipeline {
         }
     }
 
-    post {
-        success {
-            echo 'All pipeline stages completed successfully'
-        }
+            stage('Docker Image Creation') {
+            steps {
+                script {
 
-        failure {
-            echo 'Pipeline failed. Subsequent stages stopped.'
+                    env.IMAGE_NAMESPACE = 'balach9305'
+
+                    def commitId = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    env.IMAGE_TAG = "build-${env.BUILD_NUMBER}-${commitId}"
+
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'dockerhub-credentials',
+                            usernameVariable: 'HUB_USER',
+                            passwordVariable: 'HUB_TOKEN'
+                        )
+                    ]) {
+                        sh '''
+                            set -eu
+                            set +x
+
+                            export DOCKER_CONFIG=$(mktemp -d)
+
+                            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                            echo "$HUB_TOKEN" | docker login \
+                                --username "$HUB_USER" \
+                                --password-stdin
+
+                            echo "Building Vote image"
+
+                            docker build \
+                                -f vote/Dockerfile.ci \
+                                -t "$IMAGE_NAMESPACE/voting-vote:$IMAGE_TAG" \
+                                vote/
+
+                            echo "Building Result image"
+
+                            docker build \
+                                -f result/Dockerfile.ci \
+                                -t "$IMAGE_NAMESPACE/voting-result:$IMAGE_TAG" \
+                                result/
+
+                            echo "Building Worker image"
+
+                            docker build \
+                                -f worker/Dockerfile.ci \
+                                -t "$IMAGE_NAMESPACE/voting-worker:$IMAGE_TAG" \
+                                worker/
+
+                            echo "Pushing application images"
+
+                            docker push "$IMAGE_NAMESPACE/voting-vote:$IMAGE_TAG"
+
+                            docker push "$IMAGE_NAMESPACE/voting-result:$IMAGE_TAG"
+
+                            docker push "$IMAGE_NAMESPACE/voting-worker:$IMAGE_TAG"
+
+                            printf '%s\\n' \
+                                "$IMAGE_NAMESPACE/voting-vote:$IMAGE_TAG" \
+                                "$IMAGE_NAMESPACE/voting-result:$IMAGE_TAG" \
+                                "$IMAGE_NAMESPACE/voting-worker:$IMAGE_TAG" \
+                                > image-references.txt
+
+                            cat image-references.txt
+
+                            docker logout
+                        '''
+                    }
+
+                    archiveArtifacts artifacts: 'image-references.txt'
+
+                    echo 'All Docker images successfully built and pushed'
+                }
+            }
+        }
+    }
+
+        post {
+            success {
+                echo 'All pipeline stages completed successfully'
+            }
+
+            failure {
+                echo 'Pipeline failed. Subsequent stages stopped.'
+            }
         }
     }
 }
