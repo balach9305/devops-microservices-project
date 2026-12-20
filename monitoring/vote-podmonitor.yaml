@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: vote-monitor
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - voting
+  selector:
+    matchLabels:
+      app: vote
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
