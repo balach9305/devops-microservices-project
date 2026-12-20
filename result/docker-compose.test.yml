@@ -21,15 +21,16 @@ services:
       - front-tier
       - back-tier
 
-  result:
-    build: .
-    ports: ["80"]
+    result:
+    image: ${IMAGE_NAMESPACE}/voting-result:${IMAGE_TAG}
     depends_on:
-      - redis
-      - db
-    networks:
-      - front-tier
-      - back-tier
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:80/', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   worker:
     build: ../worker/
