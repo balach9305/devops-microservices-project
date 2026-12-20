@@ -279,7 +279,27 @@ pipeline {
 
                     archiveArtifacts artifacts: 'image-references.txt'
 
-                    echo 'All Docker images successfully built and pushed'
+                                        echo 'All Docker images successfully built and pushed'
+                }
+            }
+        }
+
+        stage('Functional Testing') {
+            steps {
+                dir('functional-reports') {
+                    deleteDir()
+                }
+
+                sh 'bash ci/functional.sh'
+            }
+
+            post {
+                always {
+                    junit testResults: 'functional-reports/functional.xml',
+                          allowEmptyResults: true
+
+                    archiveArtifacts artifacts: 'functional-reports/**/*',
+                                     allowEmptyArchive: true
                 }
             }
         }
