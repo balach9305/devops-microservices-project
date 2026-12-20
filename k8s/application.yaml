@@ -131,7 +131,8 @@ spec:
           image: ${IMAGE_NAMESPACE}/voting-vote:${IMAGE_TAG}
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            - name: http
+                containerPort: 80
           resources:
             requests:
               cpu: 50m
