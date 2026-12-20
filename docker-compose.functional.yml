@@ -1,0 +1,61 @@
+services:
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - test-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vote:
+    image: ${IMAGE_NAMESPACE}/voting-vote:${IMAGE_TAG}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: ${IMAGE_NAMESPACE}/voting-worker:${IMAGE_TAG}
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+
+  result:
+    image: ${IMAGE_NAMESPACE}/voting-result:${IMAGE_TAG}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  selenium:
+    image: selenium/standalone-chrome:4.55.0-20261212
+    shm_size: 2gb
+
+  test-runner:
+    image: python:3.11-slim
+    user: "${CI_UID:-1000}:${CI_GID:-1000}"
+    working_dir: /tests
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      REPORT_DIR: /reports
+    volumes:
+      - ./tests/functional:/tests:ro
+      - ./functional-reports:/reports
+
+volumes:
+  test-db:
