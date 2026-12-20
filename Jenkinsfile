@@ -298,9 +298,17 @@ pipeline {
                     junit testResults: 'functional-reports/functional.xml',
                           allowEmptyResults: true
 
-                    archiveArtifacts artifacts: 'functional-reports/**/*',
+                                        archiveArtifacts artifacts: 'functional-reports/**/*',
                                      allowEmptyArchive: true
                 }
+            }
+        }
+
+        stage('Kubernetes Deployment') {
+            steps {
+                sh 'bash ci/deploy-k8s.sh'
+
+                archiveArtifacts artifacts: 'kubernetes-deployed.yaml'
             }
         }
     }
