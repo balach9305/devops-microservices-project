@@ -308,7 +308,13 @@ pipeline {
             steps {
                 sh 'bash ci/deploy-k8s.sh'
 
-                archiveArtifacts artifacts: 'kubernetes-deployed.yaml'
+                                archiveArtifacts artifacts: 'kubernetes-deployed.yaml'
+            }
+        }
+
+        stage('Prometheus and Grafana') {
+            steps {
+                sh 'bash ci/deploy-monitoring.sh'
             }
         }
     }
