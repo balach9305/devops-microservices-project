@@ -8,6 +8,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+ENV PROMETHEUS_MULTIPROC_DIR=/tmp/vote-prom-metrics
+
+RUN mkdir -p /tmp/vote-prom-metrics
+
 EXPOSE 80
 
-CMD ["gunicorn", "app:app", "-b", "0.0.0.0:80", "--workers", "4"]
+CMD ["sh", "-c", "mkdir -p /tmp/vote-prom-metrics && rm -f /tmp/vote-prom-metrics/*.db && exec gunicorn app:app -b 0.0.0.0:80 --workers 4"]
