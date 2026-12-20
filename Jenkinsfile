@@ -7,6 +7,13 @@ pipeline {
         skipStagesAfterUnstable()
     }
 
+    parameters {
+    booleanParam(
+        name: 'RUN_CLEANUP',
+        defaultValue: false,
+        description: 'Remove application and monitoring resources after verification'
+        )
+    }
     triggers {
         githubPush()
     }
