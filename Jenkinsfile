@@ -17,7 +17,6 @@ pipeline {
             steps {
                 script {
                     def info = checkout scm
-
                     echo "Repository: ${info.GIT_URL}"
                     echo "Branch: ${info.GIT_BRANCH}"
                     echo "Commit: ${info.GIT_COMMIT}"
@@ -37,7 +36,6 @@ pipeline {
                             docker.image('python:3.11-slim').inside {
                                 sh '''
                                     set -e
-
                                     BUILD_DIR=$(mktemp -d)
                                     cp -a vote/. "$BUILD_DIR/"
                                     cd "$BUILD_DIR"
@@ -49,7 +47,6 @@ pipeline {
                                 '''
                             }
                         }
-
                         echo 'Vote service build successful'
                     }
                 }
@@ -60,7 +57,6 @@ pipeline {
                             docker.image('node:18-slim').inside {
                                 sh '''
                                     set -e
-
                                     BUILD_DIR=$(mktemp -d)
                                     cp -a result/. "$BUILD_DIR/"
                                     cd "$BUILD_DIR"
@@ -77,7 +73,6 @@ pipeline {
                                 '''
                             }
                         }
-
                         echo 'Result service build successful'
                     }
                 }
@@ -88,7 +83,6 @@ pipeline {
                             docker.image('mcr.microsoft.com/dotnet/sdk:7.0').inside {
                                 sh '''
                                     set -e
-
                                     BUILD_DIR=$(mktemp -d)
                                     cp -a worker/. "$BUILD_DIR/"
                                     cd "$BUILD_DIR"
@@ -105,11 +99,9 @@ pipeline {
                                 '''
                             }
                         }
-
                         echo 'Worker service build successful'
                     }
                 }
-
             }
         }
 
@@ -126,13 +118,11 @@ pipeline {
                     def resultStatus = 1
                     def workerStatus = 1
 
-                    // Vote service tests
                     docker.image('python:3.11-slim').inside {
                         voteStatus = sh(
                             returnStatus: true,
                             script: '''
                                 set -e
-
                                 BUILD_DIR=$(mktemp -d)
 
                                 cp -a vote/. "$BUILD_DIR/"
@@ -141,9 +131,7 @@ pipeline {
                                 cd "$BUILD_DIR"
 
                                 python -m venv .venv
-
-                                .venv/bin/pip install \
-                                    -r requirements.txt pytest==8.3.5
+                                .venv/bin/pip install -r requirements.txt pytest==8.3.5
 
                                 .venv/bin/python -m pytest -v \
                                     --junitxml="$WORKSPACE/test-reports/vote.xml"
@@ -151,13 +139,11 @@ pipeline {
                         )
                     }
 
-                    // Result service tests
                     docker.image('node:18-slim').inside {
                         resultStatus = sh(
                             returnStatus: true,
                             script: '''
                                 set -e
-
                                 BUILD_DIR=$(mktemp -d)
 
                                 cp result/voteCounts.js "$BUILD_DIR/"
@@ -172,13 +158,11 @@ pipeline {
                         )
                     }
 
-                    // Worker service tests
                     docker.image('mcr.microsoft.com/dotnet/sdk:7.0').inside {
                         workerStatus = sh(
                             returnStatus: true,
                             script: '''
                                 set -e
-
                                 BUILD_DIR=$(mktemp -d)
 
                                 cp -a worker "$BUILD_DIR/"
@@ -203,7 +187,6 @@ pipeline {
                     if (voteStatus != 0 ||
                         resultStatus != 0 ||
                         workerStatus != 0) {
-
                         error('Unit tests failed. Pipeline stopped.')
                     }
 
@@ -224,12 +207,10 @@ pipeline {
                 }
             }
         }
-    }
 
-            stage('Docker Image Creation') {
+        stage('Docker Image Creation') {
             steps {
                 script {
-
                     env.IMAGE_NAMESPACE = 'balach9305'
 
                     def commitId = sh(
@@ -251,7 +232,6 @@ pipeline {
                             set +x
 
                             export DOCKER_CONFIG=$(mktemp -d)
-
                             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
                             echo "$HUB_TOKEN" | docker login \
@@ -282,9 +262,7 @@ pipeline {
                             echo "Pushing application images"
 
                             docker push "$IMAGE_NAMESPACE/voting-vote:$IMAGE_TAG"
-
                             docker push "$IMAGE_NAMESPACE/voting-result:$IMAGE_TAG"
-
                             docker push "$IMAGE_NAMESPACE/voting-worker:$IMAGE_TAG"
 
                             printf '%s\\n' \
@@ -307,14 +285,13 @@ pipeline {
         }
     }
 
-        post {
-            success {
-                echo 'All pipeline stages completed successfully'
-            }
+    post {
+        success {
+            echo 'All pipeline stages completed successfully'
+        }
 
-            failure {
-                echo 'Pipeline failed. Subsequent stages stopped.'
-            }
+        failure {
+            echo 'Pipeline failed. Subsequent stages stopped.'
         }
     }
 }
