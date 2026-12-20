@@ -324,6 +324,21 @@ pipeline {
                 sh 'bash ci/deploy-monitoring.sh'
             }
         }
+        stage('Cleanup') {
+            when {
+                expression {
+                return params.RUN_CLEANUP
+                }
+            }
+
+            steps {
+                echo 'Waiting 10 minutes for application verification'
+
+                sleep time: 10, unit: 'MINUTES'
+
+                sh 'bash ci/cleanup.sh'
+            }
+        }
     }
 
     post {
