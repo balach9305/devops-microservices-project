@@ -75,7 +75,7 @@ def wait_for_results(browser, total, cats, dogs):
 def test_voting_page(browser):
     open_vote_page(browser)
 
-    assert browser.find_element(By.ID, "a").text.strip().lower() == "tigers"
+    assert browser.find_element(By.ID, "a").text.strip().lower() == "cats"
     assert browser.find_element(By.ID, "b").text.strip().lower() == "dogs"
 
     assert browser.get_cookie("voter_id") is not None
