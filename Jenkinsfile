@@ -104,8 +104,12 @@ pipeline {
                                     cp -a worker/. "$BUILD_DIR/"
                                     cd "$BUILD_DIR"
 
+                                    export HOME="$BUILD_DIR"
                                     export DOTNET_CLI_HOME="$BUILD_DIR"
+                                    export XDG_DATA_HOME="$BUILD_DIR/.local/share"
                                     export NUGET_PACKAGES="$BUILD_DIR/.nuget"
+
+                                    mkdir -p "$XDG_DATA_HOME" "$NUGET_PACKAGES"
 
                                     dotnet restore
                                     dotnet build -c Release --no-restore
