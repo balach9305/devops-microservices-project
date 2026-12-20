@@ -15,13 +15,21 @@ echo "Removing Vote PodMonitor"
 k delete podmonitor vote-monitor \
     -n monitoring --ignore-not-found
 
+echo "Removing Prometheus instance first"
+
+k delete prometheus lab-monitoring-prometheus \
+    -n monitoring \
+    --ignore-not-found \
+    --wait=true \
+    --timeout=10m
+
 echo "Removing Prometheus and Grafana"
 
 helm uninstall monitoring \
     --namespace monitoring \
     --kube-context minikube \
     --ignore-not-found \
-    --wait --timeout 5m
+    --wait --timeout 10m
 
 echo "Removing Kubernetes application resources"
 
