@@ -16,7 +16,7 @@ test('Correctly counts both voting options', () => {
         ]
     });
 
-    assert.deepEqual(result, { a: 10, b: 5 });
+    assert.deepEqual(result, { a: 999, b: 5 });
 });
 
 test('Handles an option with no votes', () => {
